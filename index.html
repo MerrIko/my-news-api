@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News Hub 📰</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <h1>📰 News Hub</h1>
+  <p>Stay updated with the latest stories from around the world ✨</p>
+</header>
+
+<section class="filters">
+  <button onclick="fetchNews('general')" class="active" id="btn-general">
+    <span>🔥</span>
+    <span>Trending</span>
+  </button>
+  <button onclick="fetchNews('technology')" id="btn-technology">
+    <span>💻</span>
+    <span>Tech</span>
+  </button>
+  <button onclick="fetchNews('sports')" id="btn-sports">
+    <span>⚽</span>
+    <span>Sports</span>
+  </button>
+  <button onclick="fetchNews('entertainment')" id="btn-entertainment">
+    <span>🎬</span>
+    <span>Entertainment</span>
+  </button>
+</section>
+
+<main id="news-container">
+  <p class="loading">Loading trending news</p>
+</main>
+
+<footer>
+  <p>Built with 💙| Powered by Express.js</p>
+</footer>
+
+<script>
+const container = document.getElementById("news-container");
+
+async function fetchNews(category){
+  // Update active button
+  document.querySelectorAll('.filters button').forEach(btn => btn.classList.remove('active'));
+  document.getElementById(`btn-${category}`).classList.add('active');
+  
+  container.innerHTML = "<p class='loading'>Loading news</p>";
+
+  try {
+    const res = await fetch(`/news?category=${category}`);
+    if(!res.ok) throw new Error("Category not found");
+
+    const articles = await res.json();
+    container.innerHTML = "";
+
+    articles.forEach((article, index) => {
+      const card = document.createElement("div");
+      card.className = "news-card";
+      
+      // Split description and extraInfo into separate paragraphs
+      const descriptionParagraphs = article.description 
+        ? article.description.split('\n').filter(p => p.trim()).map(p => `<p>${p}</p>`).join('')
+        : '';
+      
+      const extraParagraphs = article.extraInfo 
+        ? article.extraInfo.split('\n').filter(p => p.trim()).map(p => `<p>${p}</p>`).join('')
+        : '';
+
+      card.innerHTML = `
+        <img src="${article.image}" alt="${article.title}" loading="lazy">
+        <div class="card-content">
+          <h3>${article.title}</h3>
+          
+          <div class="description-section content-section">
+            ${descriptionParagraphs}
+          </div>
+          
+          ${extraParagraphs ? `
+            <div class="extra-section">
+              <span class="label">📌 Additional Details</span>
+              ${extraParagraphs}
+            </div>
+          ` : ''}
+          
+          <div class="read-more-btn">
+            <span class="text">Read more</span>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+      `;
+
+      // Add click handler to expand/collapse
+      card.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const wasExpanded = this.classList.contains('expanded');
+        
+        // Close all other cards
+        document.querySelectorAll('.news-card').forEach(c => c.classList.remove('expanded'));
+        
+        // Toggle this card
+        if (!wasExpanded) {
+          this.classList.add('expanded');
+          this.querySelector('.read-more-btn .text').textContent = 'Show less';
+        } else {
+          this.querySelector('.read-more-btn .text').textContent = 'Read more';
+        }
+      });
+
+      container.appendChild(card);
+    });
+
+  } catch(err){
+    container.innerHTML = `
+      <p class='loading' style='color:#ef4444;'>
+        Error loading news 😢<br>
+        <span style='font-size:0.9rem; opacity:0.8;'>Make sure your server is running!</span>
+      </p>
+    `;
+    console.error(err);
+  }
+}
+
+// Auto-load trending news on page load
+window.addEventListener('DOMContentLoaded', () => {
+  fetchNews('general');
+});
+
+// Add smooth scroll behavior
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.filters button')) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+</script>
+
+</body>
+</html>
